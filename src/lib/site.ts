@@ -1,0 +1,23 @@
+export const owner = {
+  name: "Sushanth Babu Tammali",
+  shortName: "Sushanth",
+  role: "Data & AI · MSc Data Science",
+  location: "Cardiff, UK",
+  email: "sushanthtastah@gmail.com",
+  github: "https://github.com/SushanthBabuTammali",
+  repo: "https://github.com/SushanthBabuTammali/NEXORA",
+};
+
+export const navItems = [
+  { href: "/", label: "Home", icon: "home" },
+  { href: "/explore", label: "Explore", icon: "search" },
+  { href: "/reels", label: "Reels", icon: "reels" },
+  { href: "/videos", label: "Videos", icon: "videos" },
+  { href: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
+  { href: "/contact", label: "Contact", icon: "mail" },
+] as const;
+
+export function mailto(subject: string, body = "") {
+  const params = new URLSearchParams({ subject, body });
+  return `mailto:${owner.email}?${params.toString().replace(/\+/g, "%20")}`;
+}

@@ -1,22 +1,33 @@
-# Nexora
+# NEXORA: understand what's next
 
-Nexora is a responsive AI intelligence homepage: an editorial view of AI stories, short explainers, model and company previews, and a personalized reading feed.
+A social-style AI news site with live posts from AI labs, reels and videos from their YouTube channels, community comments, and a chat that reaches me by email. Built with **Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4, Radix UI and Motion**.
+
+## Features
+
+- **Home feed** in an X-style three-column layout: *For you* (sources interleaved), *Following* and *Latest* tabs, plus infinite scroll.
+- **Live content**: AI news from The Verge, MIT Technology Review, Ars Technica and WIRED, lab blogs from OpenAI, Google DeepMind and Hugging Face, Simon Willison, and YouTube feeds from OpenAI, DeepMind, Anthropic, 3Blue1Brown, StatQuest and Two Minute Papers. Cached for 15 minutes; if the feeds can't be reached, the site falls back to a saved snapshot (`src/lib/feed-snapshot.json`).
+- **Reels**: full-height, snap-scrolling vertical player. Only the reel in view loads a player. Double-tap to like, keyboard ↑/↓ and `m` to mute, and a comments sheet.
+- **Videos**: channel filters, a featured player and a grid. Each video opens in a player with its comments.
+- **Posts and comments**: each post has a thread page with ~100 written sample community comments (grouped by topic and labelled as sample), nested replies, likes, and your own replies saved in the browser.
+- **Social actions**: like, repost, bookmark, share, follow sources, and post your own updates. Everything is stored in `localStorage` and nothing leaves the browser.
+- **Explore and search** across posts and sources, trending topics, and model and company comparisons.
+- **Chat with me and contact**: a chat widget with quick replies that hands the conversation to the visitor's email app, addressed to me, plus a contact page.
+- Light, dark and system themes; reduced-motion support; keyboard and screen-reader friendly; tested with axe.
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
+npm run build && npm start
+npm run snapshot   # refresh the offline fallback feed
+npm test           # Playwright + axe (Chrome, Safari, phone, tablet)
 ```
 
-Open [http://localhost:3000](http://localhost:3000). For a production build, run `npm run build` and then `npm start`.
+`GET /api/feed` returns the merged feed as JSON for future native apps.
 
-## Homepage interactions
+## Notes
 
-- Search filters the sample stories and closes with Escape.
-- The theme control switches between light and dark appearances.
-- Story bookmarks and the follow control update the profile preview.
-- The Sunday briefing form confirms locally; it does not submit an email address to a service.
-- Navigation links move between homepage sections. Story, Moments, Models and Companies content is sample preview content for this first milestone.
+News and videos belong to their publishers and link back to them. Videos play through YouTube's privacy-enhanced embed. Engagement counts and community comments are sample data for this demo.
 
-The orb and feature artwork are CSS illustrations, so the page does not rely on remote image assets. No live news feed, accounts, database, native app or deployment is connected.
+Built by Sushanth Babu Tammali · sushanthtastah@gmail.com
