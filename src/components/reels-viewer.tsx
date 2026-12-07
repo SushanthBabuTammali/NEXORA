@@ -9,7 +9,7 @@ import { CommentThread } from "@/components/comment-thread";
 import { FollowButton } from "@/components/right-rail";
 import { countThread, sampleThread } from "@/lib/comments";
 import { sources, type FeedItem } from "@/lib/feed-core";
-import { compact, engagement, youtubeThumb } from "@/lib/format";
+import { youtubeThumb } from "@/lib/format";
 import { toggle, useSocial } from "@/lib/social-store";
 import { cn } from "@/lib/utils";
 
@@ -167,7 +167,6 @@ function Reel({
 }) {
   const social = useSocial();
   const liked = social.liked.includes(reel.id);
-  const stats = engagement(reel.id, true);
   const source = sources[reel.source];
   const [burst, setBurst] = useState(0);
   const comments = countThread(sampleThread(reel)) + social.comments.filter((c) => c.itemId === reel.id).length;
@@ -260,7 +259,7 @@ function Reel({
             <ReelAction
               label={liked ? "Unlike" : "Like"}
               pressed={liked}
-              count={compact(stats.likes + (liked ? 1 : 0))}
+              count={liked ? "Liked" : "Like"}
               onClick={() => toggle("liked", reel.id)}
             >
               <Heart className={cn("size-7", liked && "fill-pink-500 text-pink-500")} aria-hidden />

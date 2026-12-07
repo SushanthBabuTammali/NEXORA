@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { ChatWidget } from "@/components/chat-widget";
+import { AuthProvider } from "@/lib/auth";
 import { RightRail } from "@/components/right-rail";
 import { getFeed } from "@/lib/feed";
 import { owner } from "@/lib/site";
@@ -53,8 +54,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />
       </head>
       <body className="min-h-dvh">
-        <AppShell rail={<RightRail trends={trendsFrom(items)} />}>{children}</AppShell>
-        <ChatWidget />
+        <AuthProvider>
+          <AppShell rail={<RightRail trends={trendsFrom(items)} />}>{children}</AppShell>
+          <ChatWidget />
+        </AuthProvider>
       </body>
     </html>
   );

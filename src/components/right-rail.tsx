@@ -11,7 +11,7 @@ import { toggle, useSocial } from "@/lib/social-store";
 import { owner } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-export type Trend = { topic: string; count: number; category: string };
+export type Trend = { id: string; topic: string; count: number; category: string };
 
 export function SearchBox({ initial = "", autoFocus = false }: { initial?: string; autoFocus?: boolean }) {
   const router = useRouter();
@@ -84,7 +84,9 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export function RightRail({ trends }: { trends: Trend[] }) {
-  const suggested = (Object.keys(sources) as SourceId[]).slice(0, 5);
+  const social = useSocial();
+  const all = Object.keys(sources) as SourceId[];
+  const suggested = [...all.filter((id) => !social.following.includes(id)), ...all.filter((id) => social.following.includes(id))].slice(0, 5);
   return (
     <div className="sticky top-0 flex max-h-dvh flex-col gap-4 overflow-y-auto py-2 no-scrollbar [&>*]:shrink-0">
       <div className="sticky top-0 z-10 bg-background pb-1 pt-1">
@@ -120,7 +122,7 @@ export function RightRail({ trends }: { trends: Trend[] }) {
           {trends.map((trend) => (
             <li key={trend.topic}>
               <Link
-                href={`/explore?q=${encodeURIComponent(trend.topic)}`}
+                href={`/explore?topic=${trend.id}`}
                 className="block px-4 py-2.5 transition-colors hover:bg-foreground/[0.03]"
               >
                 <span className="block text-[13px] text-muted">{trend.category} · Trending</span>

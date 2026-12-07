@@ -3,14 +3,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { SourceAvatar, Verified } from "@/components/avatar";
+import { SourceAvatar } from "@/components/avatar";
 import { CommentThread } from "@/components/comment-thread";
-import { Actions } from "@/components/post-card";
+import { Actions, SourceLine } from "@/components/post-card";
 import { FollowButton } from "@/components/right-rail";
 import { YouTube } from "@/components/youtube";
 import { sources } from "@/lib/feed-core";
 import { getFeed, getItem } from "@/lib/feed";
-import { compact, engagement, fullDate } from "@/lib/format";
+import { fullDate } from "@/lib/format";
+import { OriginalLink } from "@/components/original-link";
+import { glossary, simpleSummary, whyItMatters } from "@/lib/simple";
+import { sourceKind } from "@/lib/feed-core";
 
 
 type Props = { params: Promise<{ id: string }> };
@@ -58,7 +61,7 @@ async function PostContent({ params }: Props) {
   const item = await getItem((await params).id);
   if (!item) notFound();
   const source = sources[item.source];
-  const stats = engagement(item.id, item.kind === "video");
+  const terms = glossary.filter((t) => t.re.test(`${item.title} ${item.summary}`) && t.term !== "AI").slice(0, 5);
 
   return (
     <>
@@ -66,33 +69,61 @@ async function PostContent({ params }: Props) {
         <div className="flex items-center gap-3">
           <SourceAvatar id={item.source} />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="flex items-center gap-1 font-bold">
-              {source.name} <Verified />
-            </p>
+            <SourceLine item={item} />
             <p className="text-[15px] text-muted">@{source.handle}</p>
           </div>
           <FollowButton id={item.source} />
         </div>
 
         <h2 className="mt-3 text-[23px] font-semibold leading-tight tracking-tight">{item.title}</h2>
-        {item.summary ? <p className="mt-2 text-[17px] leading-relaxed text-foreground/85">{item.summary}</p> : null}
+
+        <section aria-labelledby="simple-title" className="mt-4 rounded-3xl bg-accent-soft/70 p-4">
+          <h3 id="simple-title" className="text-xs font-semibold uppercase tracking-wide text-accent">
+            ✨ In simple words
+          </h3>
+          <p className="mt-1.5 text-[17px] leading-7">{simpleSummary(item)}</p>
+          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-accent">💡 Why it matters</h3>
+          <p className="mt-1.5 text-[15px] leading-6">{whyItMatters(item)}</p>
+          {terms.length ? (
+            <>
+              <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-accent">📚 Words to know</h3>
+              <dl className="mt-1.5 space-y-1.5 text-[15px] leading-6">
+                {terms.map((t) => (
+                  <div key={t.term}>
+                    <dt className="inline font-semibold">{t.term}: </dt>
+                    <dd className="inline">{t.meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ) : null}
+          <p className="mt-4 text-xs text-muted">
+            Simplified automatically from {source.name}&apos;s own summary. {sourceKind[item.source].note} Read the original
+            for the full story.
+          </p>
+        </section>
+
+        {item.summary ? (
+          <details className="mt-3 rounded-2xl border border-border px-4 py-2.5">
+            <summary className="cursor-pointer text-sm font-semibold">Original summary from {source.name}</summary>
+            <p className="mt-2 text-[15px] leading-relaxed text-foreground/85">{item.summary}</p>
+          </details>
+        ) : null}
 
         {item.videoId ? (
           <YouTube videoId={item.videoId} title={item.title} className="mt-4" vertical={item.short} />
         ) : null}
 
-        <a
+        <OriginalLink
+          id={item.id}
           href={item.url}
-          target="_blank"
-          rel="noreferrer"
           className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background"
         >
-          {item.videoId ? "Watch on YouTube" : `Read on ${source.name}`} ↗
-        </a>
+          {item.videoId ? "Watch on YouTube" : `Read the full story on ${source.name}`} ↗
+        </OriginalLink>
 
         <p className="mt-4 border-b border-border pb-3 text-[15px] text-muted">
-          <time dateTime={item.published}>{fullDate(item.published)}</time> ·{" "}
-          <span className="font-semibold text-foreground">{compact(stats.views)}</span> views
+          <time dateTime={item.published}>{fullDate(item.published)}</time>
         </p>
         <Actions item={item} size="lg" />
       </article>

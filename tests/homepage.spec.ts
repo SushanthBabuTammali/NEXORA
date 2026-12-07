@@ -47,11 +47,14 @@ test("like, bookmark and follow work and persist", async ({ page }) => {
 
 test("primary navigation reaches every page", async ({ page }) => {
   await page.goto("/");
-  const labels = isPhone(page) ? ["Explore", "Reels", "Videos", "Contact", "Home"] : ["Explore", "Reels", "Videos", "Bookmarks", "Contact", "Home"];
+  const labels = isPhone(page)
+    ? ["Explore", "Reels", "Videos", "Profile", "Home"]
+    : ["Explore", "Reels", "Videos", "Bookmarks", "Profile", "Why NEXORA", "Contact", "Home"];
   for (const label of labels) {
     const link = page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label }).locator("visible=true").first();
     await link.click();
-    await expect(page).toHaveURL(new RegExp(label === "Home" ? "/$" : `/${label.toLowerCase()}`));
+    const path = { Home: "/$", "Why NEXORA": "/why" }[label as "Home"] ?? `/${label.toLowerCase()}`;
+    await expect(page).toHaveURL(new RegExp(path));
   }
 });
 
@@ -112,8 +115,84 @@ test("chat collects a message and hands it to email", async ({ page }) => {
   await expect(chat).toBeHidden();
 });
 
+test("theme button switches light and dark in one tap", async ({ page }) => {
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: /Switch to (dark|light) mode/ }).locator("visible=true").first();
+  await page.evaluate(() => localStorage.setItem("nexora-theme", "light"));
+  await page.reload();
+  await page.getByRole("button", { name: "Switch to dark mode" }).locator("visible=true").first().click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Switch to light mode" }).locator("visible=true").first().click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expect(toggle).toBeVisible();
+});
+
+test("interests personalise the feed with visible reasons", async ({ page }) => {
+  await page.goto("/");
+  const picker = page.getByRole("region", { name: "What do you want to learn about?" });
+  await picker.getByRole("button", { name: /AI agents/ }).click();
+  await picker.getByRole("button", { name: /Show my feed/ }).click();
+  await expect(picker).toBeHidden();
+  await expect(page.locator("main article").first()).toContainText(/Matches your interest|Because you follow|New in the last|A different view/);
+  await expect(page.getByText("Matches your interest: AI agents").first()).toBeVisible();
+});
+
+test("simple words mode explains stories and terms", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("In simple words").first()).toBeVisible();
+  await page.locator("main label:has([role=switch])").first().click();
+  await expect(page.getByRole("switch", { name: "Explain news in simple words" })).not.toBeChecked();
+  await expect(page.getByText("In simple words")).toHaveCount(0);
+  await page.goto("/");
+  await page.locator("main label:has([role=switch])").first().click();
+  await page.locator("main article").first().getByRole("heading").getByRole("link").click();
+  await expect(page.getByRole("heading", { name: /Why it matters/ })).toBeVisible();
+});
+
+test("reposting an unread story asks you to read it first", async ({ page }) => {
+  await page.goto("/");
+  const post = page.locator("main article").filter({ has: page.getByText("Read the full story") }).first();
+  await post.getByRole("button", { name: "Repost" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Read before you repost" });
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: "Repost anyway" }).click();
+  await expect(post.getByRole("button", { name: "Undo repost" })).toBeVisible();
+});
+
+test("unkind replies get a gentle nudge", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main article").first().getByRole("heading").getByRole("link").click();
+  await page.getByRole("textbox", { name: "Your name" }).first().fill("Tester");
+  await page.getByRole("textbox", { name: "Post your reply" }).fill("what a stupid idea");
+  await page.getByRole("button", { name: "Reply", exact: true }).first().click();
+  await expect(page.getByRole("status").filter({ hasText: "might come across as unkind" })).toBeVisible();
+  await page.getByRole("button", { name: "Post anyway" }).click();
+  await expect(page.locator("#replies").getByText("what a stupid idea")).toBeVisible();
+});
+
+test("profile: create a guest profile, pick interests, see recommendations", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Join NEXORA" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Your name" }).fill("Ada");
+  await page.getByRole("button", { name: /Continue|Create my account/ }).click();
+  await expect(page).toHaveURL(/\/profile/);
+  await expect(page.getByRole("heading", { name: /Ada/ })).toBeVisible();
+  await page.getByRole("button", { name: /Robotics/ }).click();
+  await page.getByRole("button", { name: "Save interests" }).click();
+  await expect(page.getByRole("heading", { name: "Recommended for you" })).toBeVisible();
+  await expect(page.getByText(/Robotics/).first()).toBeVisible();
+});
+
+test("why page lists what NEXORA fixes", async ({ page }) => {
+  await page.goto("/why");
+  await expect(page.getByRole("heading", { name: "Recommendations you can read" })).toBeVisible();
+  expect(await page.locator("main ol > li").count()).toBeGreaterThanOrEqual(8);
+});
+
 for (const theme of ["light", "dark"] as const) {
-  for (const path of ["/", "/contact", "/videos"]) {
+  for (const path of ["/", "/contact", "/videos", "/profile", "/login", "/why"]) {
     test(`no detectable accessibility violations on ${path} (${theme})`, async ({ page }) => {
       await page.goto(path);
       await page.evaluate((t) => localStorage.setItem("nexora-theme", t), theme);

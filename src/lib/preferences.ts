@@ -82,3 +82,12 @@ export function setMotionPaused(paused: boolean) {
 export function useMotionPaused(): boolean {
   return useSyncExternalStore(subscribe, getMotionPaused, () => false);
 }
+
+function getIsDark() {
+  return document.documentElement.classList.contains("dark");
+}
+
+/** Whether dark mode is showing right now (follows the system when the theme is "system"). */
+export function useIsDark(): boolean {
+  return useSyncExternalStore(subscribe, getIsDark, () => false);
+}

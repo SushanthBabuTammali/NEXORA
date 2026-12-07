@@ -10,7 +10,7 @@ import { Actions } from "@/components/post-card";
 import { FollowButton } from "@/components/right-rail";
 import { YouTube } from "@/components/youtube";
 import { sources, type FeedItem, type SourceId } from "@/lib/feed-core";
-import { compact, engagement, timeAgo, youtubeThumb } from "@/lib/format";
+import { timeAgo, youtubeThumb } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function VideoGrid({ videos, now }: { videos: FeedItem[]; now: number }) {
@@ -44,7 +44,7 @@ export function VideoGrid({ videos, now }: { videos: FeedItem[]; now: number }) 
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-semibold leading-snug">{featured.title}</h2>
               <p className="text-sm text-muted" suppressHydrationWarning>
-                {sources[featured.source].name} · {compact(engagement(featured.id, true).views)} views · {timeAgo(featured.published, now)}
+                {sources[featured.source].name} · {timeAgo(featured.published, now)}
               </p>
             </div>
             <FollowButton id={featured.source} className="self-start" />
@@ -83,7 +83,7 @@ export function VideoGrid({ videos, now }: { videos: FeedItem[]; now: number }) 
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{video.title}</span>
                   <span className="mt-0.5 block text-[13px] text-muted" suppressHydrationWarning>
-                    {sources[video.source].name} · {compact(engagement(video.id, true).views)} views · {timeAgo(video.published, now)}
+                    {sources[video.source].name} · {timeAgo(video.published, now)}
                   </span>
                 </span>
               </span>

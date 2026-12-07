@@ -14,6 +14,8 @@ export const navItems = [
   { href: "/reels", label: "Reels", icon: "reels" },
   { href: "/videos", label: "Videos", icon: "videos" },
   { href: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
+  { href: "/profile", label: "Profile", icon: "user" },
+  { href: "/why", label: "Why NEXORA", icon: "heart" },
   { href: "/contact", label: "Contact", icon: "mail" },
 ] as const;
 

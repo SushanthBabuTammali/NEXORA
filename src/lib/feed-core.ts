@@ -282,3 +282,19 @@ export async function fetchAllFeeds(init?: RequestInit) {
     .filter((item) => (seen.has(item.id) ? false : (seen.add(item.id), true)))
     .sort((a, b) => b.published.localeCompare(a.published));
 }
+
+/** Who is speaking, shown on every post so readers can weigh it. */
+export const sourceKind: Record<SourceId, { label: string; note: string }> = {
+  verge: { label: "News outlet", note: "Independent journalists reporting on AI." },
+  mittr: { label: "News outlet", note: "Independent journalists reporting on AI." },
+  ars: { label: "News outlet", note: "Independent journalists reporting on AI." },
+  wired: { label: "News outlet", note: "Independent journalists reporting on AI." },
+  openai: { label: "Company news", note: "A company talking about its own products. Useful, but not independent." },
+  deepmind: { label: "Company news", note: "A company talking about its own products. Useful, but not independent." },
+  anthropic: { label: "Company news", note: "A company talking about its own products. Useful, but not independent." },
+  huggingface: { label: "Company news", note: "A company talking about its own products. Useful, but not independent." },
+  simon: { label: "Independent writer", note: "A developer writing about hands-on experiments with AI tools." },
+  "3b1b": { label: "Educator", note: "Teaching videos that explain how AI works." },
+  statquest: { label: "Educator", note: "Teaching videos that explain how AI works." },
+  papers: { label: "Educator", note: "Short videos explaining new research papers." },
+};

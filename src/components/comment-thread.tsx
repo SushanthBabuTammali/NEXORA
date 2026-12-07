@@ -6,7 +6,8 @@ import { Heart, MessageCircle } from "lucide-react";
 import { PersonAvatar } from "@/components/avatar";
 import { sampleThread, type Comment } from "@/lib/comments";
 import type { FeedItem } from "@/lib/feed-core";
-import { compact, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
+import { unkindWords } from "@/lib/kindness";
 import { addComment, setDisplayName, toggle, useSocial, type LocalComment } from "@/lib/social-store";
 import { cn } from "@/lib/utils";
 
@@ -66,16 +67,23 @@ function ReplyBox({
   const social = useSocial();
   const [text, setText] = useState("");
   const [name, setName] = useState("");
+  const [nudged, setNudged] = useState(false);
   const needsName = !social.displayName;
+  const unkind = unkindWords(text);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         if (!text.trim()) return;
+        if (unkind.length && !nudged) {
+          setNudged(true);
+          return;
+        }
         if (needsName) setDisplayName(name.trim() || "Guest");
         addComment(itemId, text.trim(), parentId);
         setText("");
+        setNudged(false);
         onDone?.();
       }}
       className={cn("flex gap-3 px-4 py-3", !parentId && "border-b border-border")}
@@ -108,9 +116,15 @@ function ReplyBox({
             disabled={!text.trim()}
             className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-accent-foreground transition-opacity disabled:opacity-40"
           >
-            Reply
+            {nudged && unkind.length ? "Post anyway" : "Reply"}
           </button>
         </div>
+        {nudged && unkind.length ? (
+          <p role="status" className="rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+            This might come across as unkind (&ldquo;{unkind[0]}&rdquo;). NEXORA is a place to learn together. Want to
+            rephrase it?
+          </p>
+        ) : null}
       </div>
     </form>
   );
@@ -122,7 +136,6 @@ function Row({
   hue,
   ago,
   text,
-  likes,
   likeKey,
   you,
   depth,
@@ -134,7 +147,6 @@ function Row({
   hue: number;
   ago: string;
   text: string;
-  likes: number;
   likeKey: string;
   you?: boolean;
   depth: number;
@@ -176,7 +188,6 @@ function Row({
               className={cn("flex items-center gap-1 rounded-full p-2 hover:text-pink-600", liked && "text-pink-600")}
             >
               <Heart className={cn("size-4", liked && "fill-current")} aria-hidden />
-              {likes + (liked ? 1 : 0) > 0 && compact(likes + (liked ? 1 : 0))}
             </button>
           </div>
         </div>
@@ -208,7 +219,6 @@ function CommentRow({
       hue={comment.author.hue}
       ago={comment.ago}
       text={comment.text}
-      likes={comment.likes}
       likeKey={comment.id}
       depth={depth}
       onReply={() => setReplying((v) => !v)}
@@ -257,7 +267,6 @@ function LocalCommentRow({
       hue={262}
       ago={timeAgo(comment.at)}
       text={comment.text}
-      likes={0}
       likeKey={comment.id}
       you
       depth={depth}

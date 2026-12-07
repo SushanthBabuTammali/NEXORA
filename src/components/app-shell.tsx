@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, Clapperboard, Home, Mail, MessageCircle, PlaySquare, Search } from "lucide-react";
+import { Bookmark, Clapperboard, HeartHandshake, Home, LogIn, Mail, MessageCircle, PlaySquare, Search, UserRound } from "lucide-react";
+import { PersonAvatar } from "@/components/avatar";
+import { useAuth } from "@/lib/auth";
+import { useSocial } from "@/lib/social-store";
 import { LogoMark } from "@/components/brand";
-import { ThemeMenu } from "@/components/theme-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { openChat } from "@/components/chat-widget";
 import { navItems, owner } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -15,8 +18,12 @@ const icons = {
   reels: Clapperboard,
   videos: PlaySquare,
   bookmark: Bookmark,
+  user: UserRound,
+  heart: HeartHandshake,
   mail: Mail,
 };
+
+const mobileTabs = ["/", "/explore", "/reels", "/videos", "/profile"];
 
 function useActive() {
   const pathname = usePathname();
@@ -80,19 +87,8 @@ export function AppShell({ rail, children }: { rail: React.ReactNode; children: 
           <span className="sr-only xl:not-sr-only">Chat with {owner.shortName}</span>
         </button>
         <div className="mt-auto flex flex-col items-center gap-2 xl:flex-row xl:justify-between xl:px-1">
-          <ThemeMenu />
-          <Link
-            href="/contact"
-            className="hidden min-w-0 items-center gap-2.5 rounded-full p-2 pr-3 transition-colors hover:bg-surface-muted xl:flex"
-          >
-            <span className="flex size-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
-              ST
-            </span>
-            <span className="min-w-0 text-left leading-tight">
-              <span className="block truncate text-sm font-semibold">{owner.shortName}</span>
-              <span className="block truncate text-xs text-muted">Built NEXORA</span>
-            </span>
-          </Link>
+          <ThemeToggle />
+          <AccountChip />
         </div>
       </header>
 
@@ -118,7 +114,7 @@ export function AppShell({ rail, children }: { rail: React.ReactNode; children: 
       >
         <ul className="flex justify-around">
           {navItems
-            .filter((item) => item.icon !== "bookmark")
+            .filter((item) => mobileTabs.includes(item.href))
             .map((item) => {
               const Icon = icons[item.icon];
               const active = isActive(item.href);
@@ -145,11 +141,13 @@ export function AppShell({ rail, children }: { rail: React.ReactNode; children: 
 export function PageHeader({
   title,
   subtitle,
+  action,
   children,
   className,
 }: {
   title: string;
   subtitle?: string;
+  action?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -163,11 +161,43 @@ export function PageHeader({
           <h1 className="truncate text-xl font-bold tracking-tight">{title}</h1>
           {subtitle ? <p className="truncate text-xs text-muted">{subtitle}</p> : null}
         </div>
+        {action}
         <div className="sm:hidden">
-          <ThemeMenu />
+          <ThemeToggle />
         </div>
       </div>
       {children}
     </div>
+  );
+}
+
+function AccountChip() {
+  const auth = useAuth();
+  const social = useSocial();
+  if (!auth.user && !social.displayName) {
+    return (
+      <Link
+        href="/login"
+        className="flex size-12 items-center justify-center gap-2 rounded-full border border-border-strong font-semibold transition-colors hover:bg-surface-muted xl:h-11 xl:w-auto xl:px-4"
+        aria-label="Sign in or create an account"
+      >
+        <LogIn className="size-5" aria-hidden />
+        <span className="hidden text-sm xl:inline">Sign in</span>
+      </Link>
+    );
+  }
+  const name = social.displayName || auth.user?.email || "You";
+  return (
+    <Link
+      href="/profile"
+      aria-label={`Your profile: ${name}`}
+      className="flex min-w-0 items-center gap-2.5 rounded-full p-1.5 transition-colors hover:bg-surface-muted xl:pr-3"
+    >
+      <PersonAvatar name={name} hue={262} size={36} />
+      <span className="hidden min-w-0 text-left leading-tight xl:block">
+        <span className="block truncate text-sm font-semibold">{name}</span>
+        <span className="block truncate text-xs text-muted">{auth.user ? "Signed in" : "Guest profile"}</span>
+      </span>
+    </Link>
   );
 }

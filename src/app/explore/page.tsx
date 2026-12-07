@@ -10,10 +10,11 @@ import { SampleBadge } from "@/components/section";
 import { sources, type SourceId } from "@/lib/feed-core";
 import { getFeed } from "@/lib/feed";
 import { trendsFrom } from "@/lib/trends";
+import { topicById } from "@/lib/topics";
 
 export const metadata: Metadata = { title: "Explore" };
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; topic?: string }> };
 
 export default function ExplorePage({ searchParams }: Props) {
   return (
@@ -24,11 +25,15 @@ export default function ExplorePage({ searchParams }: Props) {
 }
 
 async function Explore({ searchParams }: Props) {
-  const q = ((await searchParams).q ?? "").trim();
+  const params = await searchParams;
+  const topic = params.topic ? topicById[params.topic] : undefined;
+  const q = topic ? topic.label : (params.q ?? "").trim();
   const { items, updated } = await getFeed();
   const now = new Date(updated).getTime();
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const results = terms.length
+  const terms = topic ? [] : q.toLowerCase().split(/\s+/).filter(Boolean);
+  const results = topic
+    ? items.filter((item) => topic.re.test(`${item.title} ${item.summary}`))
+    : terms.length
     ? items.filter((item) => {
         const text = `${item.title} ${item.summary} ${sources[item.source].name}`.toLowerCase();
         return terms.every((term) => text.includes(term));
@@ -68,7 +73,7 @@ async function Explore({ searchParams }: Props) {
             {trendsFrom(items, 10).map((trend, i) => (
               <li key={trend.topic}>
                 <Link
-                  href={`/explore?q=${encodeURIComponent(trend.topic)}`}
+                  href={`/explore?topic=${trend.id}`}
                   className="block px-4 py-3 transition-colors hover:bg-foreground/[0.03]"
                 >
                   <span className="block text-[13px] text-muted">

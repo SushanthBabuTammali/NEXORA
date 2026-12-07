@@ -9,24 +9,22 @@ import { PersonAvatar } from "@/components/avatar";
 import { Orb } from "@/components/orb";
 import { PostCard } from "@/components/post-card";
 import { openChat } from "@/components/chat-widget";
-import type { FeedItem, SourceId } from "@/lib/feed-core";
+import type { FeedItem } from "@/lib/feed-core";
+import { recommend, type Ranked } from "@/lib/recommend";
+import { topics } from "@/lib/topics";
 import { timeAgo } from "@/lib/format";
-import { addPost, deletePost, useSocial } from "@/lib/social-store";
+import { addPost, deletePost, setInterests, setSimpleMode, useSocial } from "@/lib/social-store";
 import { owner } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const tabs = ["For you", "Following", "Latest"] as const;
 type Tab = (typeof tabs)[number];
 
-/** Interleave sources so one busy feed doesn't take over "For you". */
-function mix(items: FeedItem[]) {
-  const buckets = new Map<SourceId, FeedItem[]>();
-  for (const item of items) buckets.set(item.source, [...(buckets.get(item.source) ?? []), item]);
-  const lists = [...buckets.values()];
-  const out: FeedItem[] = [];
-  for (let i = 0; out.length < items.length; i++) lists.forEach((list) => list[i] && out.push(list[i]));
-  return out;
-}
+const tabHelp: Record<Tab, string> = {
+  "For you": "Ranked by what you follow, your interests and freshness. No ads, no outrage boosting.",
+  Following: "Only sources you follow, newest first.",
+  Latest: "Everything, newest first. No ranking at all.",
+};
 
 export function Feed({ items, now, live }: { items: FeedItem[]; now: number; live: boolean }) {
   const [tab, setTab] = useState<Tab>("For you");
@@ -34,11 +32,12 @@ export function Feed({ items, now, live }: { items: FeedItem[]; now: number; liv
   const [limit, setLimit] = useState(15);
   const sentinel = useRef<HTMLDivElement>(null);
 
-  const list = useMemo(() => {
-    if (tab === "Latest") return items;
-    if (tab === "Following") return items.filter((item) => social.following.includes(item.source));
-    return mix(items);
-  }, [tab, items, social.following]);
+  const list: Ranked[] = useMemo(() => {
+    if (tab === "Latest") return items.map((item) => ({ item, reason: "" }));
+    if (tab === "Following")
+      return items.filter((item) => social.following.includes(item.source)).map((item) => ({ item, reason: "" }));
+    return recommend(items, social, now);
+  }, [tab, items, social, now]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -53,7 +52,7 @@ export function Feed({ items, now, live }: { items: FeedItem[]; now: number; liv
 
   return (
     <>
-      <PageHeader title="Home" className="pb-0">
+      <PageHeader title="Home" className="pb-0" action={<SimpleSwitch />}>
         <div role="tablist" aria-label="Feed" className="flex">
           {tabs.map((name) => (
             <button
@@ -84,6 +83,8 @@ export function Feed({ items, now, live }: { items: FeedItem[]; now: number; liv
       </PageHeader>
 
       {tab === "For you" && <Hero live={live} count={items.length} sourceCount={new Set(items.map((i) => i.source)).size} />}
+      {tab === "For you" && !social.onboarded && <InterestPicker />}
+      <p className="border-b border-border px-4 py-2 text-[13px] text-muted">{tabHelp[tab]}</p>
       <Composer />
       <MyPosts />
 
@@ -97,16 +98,84 @@ export function Feed({ items, now, live }: { items: FeedItem[]; now: number; liv
         </div>
       ) : (
         <div role="tabpanel" aria-label={tab}>
-          {list.slice(0, limit).map((item) => (
-            <PostCard key={item.id} item={item} now={now} />
+          {list.slice(0, limit).map(({ item, reason }) => (
+            <PostCard key={item.id} item={item} now={now} reason={reason || undefined} />
           ))}
         </div>
       )}
       <div ref={sentinel} />
       {limit >= list.length && list.length > 0 && (
-        <p className="px-4 py-10 text-center text-sm text-muted">You&apos;re all caught up ✨</p>
+        <div className="px-6 py-12 text-center">
+          <p className="text-lg font-semibold">You&apos;re all caught up ✨</p>
+          <p className="mt-1 text-sm text-muted">That&apos;s everything new. Time for a break? NEXORA never pads your feed to keep you scrolling.</p>
+        </div>
       )}
     </>
+  );
+}
+
+function SimpleSwitch() {
+  const social = useSocial();
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+      <span className="hidden min-[400px]:inline">Simple words</span>
+      <span className="relative inline-flex">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={social.simpleMode}
+          onChange={(e) => setSimpleMode(e.target.checked)}
+          aria-label="Explain news in simple words"
+          className="peer sr-only"
+        />
+        <span className="h-[26px] w-[44px] rounded-full bg-border-strong transition-colors peer-checked:bg-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring" />
+        <span className="absolute left-[3px] top-[3px] size-5 rounded-full bg-white shadow transition-transform duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] peer-checked:translate-x-[18px]" />
+      </span>
+    </label>
+  );
+}
+
+export function InterestPicker({ onDone, embedded = false }: { onDone?: () => void; embedded?: boolean }) {
+  const social = useSocial();
+  const [picked, setPicked] = useState<string[]>(social.interests);
+  return (
+    <section
+      aria-labelledby="interests-title"
+      className={cn(!embedded && "border-b border-border bg-[radial-gradient(120%_100%_at_0%_0%,var(--accent-soft),transparent_70%)] px-4 py-5")}
+    >
+      <h2 id="interests-title" className="text-lg font-bold tracking-tight">
+        {embedded ? "Your interests" : "What do you want to learn about?"}
+      </h2>
+      <p className="mt-0.5 text-sm text-muted">
+        Pick a few. Your feed shows why each story is there, and you can change this any time.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {topics.map((t) => {
+          const on = picked.includes(t.id);
+          return (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setPicked(on ? picked.filter((x) => x !== t.id) : [...picked, t.id])}
+              className="rounded-full border border-border bg-background px-3.5 py-1.5 text-sm transition-all active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+            >
+              <span aria-hidden>{t.emoji}</span> {t.label}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          setInterests(picked);
+          onDone?.();
+        }}
+        className="mt-4 rounded-full bg-foreground px-5 py-2 text-sm font-semibold text-background transition-transform active:scale-95"
+      >
+        {embedded ? "Save interests" : picked.length ? `Show my feed (${picked.length})` : "Skip for now"}
+      </button>
+    </section>
   );
 }
 

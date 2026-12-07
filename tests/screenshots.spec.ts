@@ -4,7 +4,7 @@ import { test } from "@playwright/test";
 test.skip(!process.env.SHOTS, "Set SHOTS=1 to capture screenshots");
 
 for (const theme of ["light", "dark"] as const) {
-  for (const path of ["/", "/reels", "/videos", "/contact", "/explore"]) {
+  for (const path of ["/", "/reels", "/videos", "/contact", "/explore", "/profile", "/login", "/why", "/post/1obdmh0"]) {
     test(`shot ${path} ${theme}`, async ({ page }, info) => {
       await page.goto(path);
       await page.evaluate((t) => localStorage.setItem("nexora-theme", t), theme);
