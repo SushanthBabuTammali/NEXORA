@@ -5,7 +5,7 @@ import { ChatWidget } from "@/components/chat-widget";
 import { AuthProvider } from "@/lib/auth";
 import { RightRail } from "@/components/right-rail";
 import { getFeed } from "@/lib/feed";
-import { owner } from "@/lib/site";
+import { owner, siteUrl } from "@/lib/site";
 import { trendsFrom } from "@/lib/trends";
 import "./globals.css";
 
@@ -20,15 +20,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "NEXORA — Understand what's next", template: "%s · NEXORA" },
+  metadataBase: new URL(siteUrl),
+  title: { default: "NEXORA — AI news explained simply", template: "%s · NEXORA" },
   description:
-    "The future of AI. Beautifully understood. Live AI news, reels and videos from the labs and the best explainers, with a community to talk it through.",
+    "Live AI news from OpenAI, Google DeepMind, Anthropic, The Verge and more, explained in simple words anyone can follow. Short videos, explainers and a calmer social feed with no ads.",
+  applicationName: "NEXORA",
+  keywords: ["AI news", "artificial intelligence", "AI explained simply", "AI for kids", "ChatGPT news", "AI videos", "tech news"],
   authors: [{ name: owner.name, url: owner.github }],
+  creator: owner.name,
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "NEXORA — Understand what's next",
-    description: "Live AI news, reels and videos in one beautifully simple feed.",
+    title: "NEXORA — AI news explained simply",
+    description: "Live AI news, reels and videos in one calm, simple feed. Every story explained in plain words.",
     type: "website",
+    siteName: "NEXORA",
+    locale: "en_GB",
+    url: "/",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "NEXORA — AI news explained simply",
+    description: "Live AI news, reels and videos in one calm, simple feed.",
+  },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

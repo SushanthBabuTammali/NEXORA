@@ -19,8 +19,26 @@ import { sourceKind } from "@/lib/feed-core";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const item = await getItem((await params).id);
-  return item ? { title: item.title, description: item.summary || undefined } : { title: "Post not found" };
+  const { id } = await params;
+  const item = await getItem(id);
+  if (!item) return { title: "Post not found", robots: { index: false } };
+  const description = simpleSummary(item).slice(0, 200);
+  const source = sources[item.source].name;
+  return {
+    title: item.title,
+    description,
+    alternates: { canonical: `/post/${item.id}` },
+    openGraph: {
+      type: "article",
+      title: item.title,
+      description,
+      url: `/post/${item.id}`,
+      publishedTime: item.published,
+      authors: [source],
+      siteName: "NEXORA",
+    },
+    twitter: { card: "summary_large_image", title: item.title, description },
+  };
 }
 
 export async function generateStaticParams() {
@@ -63,8 +81,27 @@ async function PostContent({ params }: Props) {
   const source = sources[item.source];
   const terms = glossary.filter((t) => t.re.test(`${item.title} ${item.summary}`) && t.term !== "AI").slice(0, 5);
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": item.videoId ? "VideoObject" : "NewsArticle",
+    headline: item.title,
+    name: item.title,
+    description: simpleSummary(item),
+    datePublished: item.published,
+    uploadDate: item.videoId ? item.published : undefined,
+    thumbnailUrl: item.videoId ? `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg` : undefined,
+    image: item.image ? [item.image] : undefined,
+    author: { "@type": "Organization", name: source.name, url: source.site },
+    isBasedOn: item.url,
+    publisher: { "@type": "Organization", name: "NEXORA" },
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       <article className="px-4 pt-3">
         <div className="flex items-center gap-3">
           <SourceAvatar id={item.source} />
